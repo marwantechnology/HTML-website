@@ -631,6 +631,7 @@
   .adm-tb button,.adm-tb label{flex:1;display:flex;align-items:center;justify-content:center;padding:4px;border-radius:7px;font-family:inherit;font-size:10px;font-weight:800;cursor:pointer;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#c3d1e4}
   .adm-tb .adm-del{color:#ffb4b4;border-color:rgba(255,120,120,.35);background:rgba(255,90,90,.12)}
   .adm-tb input[type=file]{display:none}
+  .adm-r .adm-xdel{flex:0 0 auto;width:22px;height:22px;padding:0;border-radius:6px;border:1px solid rgba(255,120,120,.35);background:rgba(255,90,90,.12);color:#ffb4b4;font-size:13px;line-height:1;cursor:pointer;font-family:inherit}
   .adm-prev{width:30px;height:30px;flex:0 0 auto;border-radius:7px;object-fit:cover;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05)}
   .adm-add{width:100%;padding:6px;border-radius:8px;font-family:inherit;font-weight:900;font-size:11px;cursor:pointer;color:#04240f;background:linear-gradient(145deg,#3ce87a,#25d366);border:0;margin-bottom:2px}
   .adm-acts{margin-top:9px}
@@ -684,6 +685,7 @@
       var models=Array.prototype.slice.call(card.querySelectorAll('.model'));
       models.forEach(function(mo,mi){
         f.push({g:g, l:'اسم الموديل '+(mi+1), el:mo.querySelector('.model-name')});
+        f.push({g:g, l:'صورة الموديل '+(mi+1), photo:true, model:mo});
         var lis=Array.prototype.slice.call(mo.querySelectorAll('ul.items li'));
         lis.forEach(function(li,pi){
           f.push({g:g, l:'مساحة '+(mi+1)+'.'+(pi+1), el:li.querySelector('.name'), li:li, role:'name'});
@@ -733,6 +735,25 @@
 
   function buildListSafe(){ buildPanel(); }
 
+  function shrink(file,cb){
+    var fr=new FileReader();
+    fr.onload=function(){
+      var im=new Image();
+      im.onload=function(){
+        try{
+          var max=900, w=im.width, h=im.height;
+          if(w>max||h>max){ var r=Math.min(max/w,max/h); w=Math.round(w*r); h=Math.round(h*r); }
+          var cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+          cv.getContext('2d').drawImage(im,0,0,w,h);
+          cb(cv.toDataURL('image/jpeg',0.82));
+        }catch(e){ cb(fr.result); }
+      };
+      im.onerror=function(){ cb(fr.result); };
+      im.src=fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
+
   function buildPanel(){
     var wrap=document.getElementById('admList');
     wrap.innerHTML='';
@@ -760,6 +781,35 @@
         add.textContent='+ إضافة منتج';
         add.onclick=(function(card){ return function(){ addProduct(card); }; })(f.card);
         box.appendChild(add);
+        return;
+      }
+      if(f.photo){
+        var mo2=f.model;
+        var ptb=document.createElement('div'); ptb.className='adm-tb';
+        var plab=document.createElement('label'); plab.textContent='تغيير الصورة';
+        var pfile=document.createElement('input'); pfile.type='file'; pfile.accept='image/*';
+        var ppv=document.createElement('img'); ppv.className='adm-prev'; ppv.alt='';
+        var pcur=mo2.querySelector('.ph img');
+        if(pcur&&pcur.getAttribute('src')) ppv.src=pcur.getAttribute('src');
+        pfile.onchange=(function(target,prev){ return function(){
+          var fl=this.files&&this.files[0]; if(!fl) return;
+          shrink(fl,function(u){
+            var img=target?target.querySelector('.ph img'):null;
+            if(img) img.setAttribute('src',u);
+            if(prev) prev.setAttribute('src',u);
+          });
+        }; })(mo2,ppv);
+        plab.appendChild(pfile);
+        var pclr=document.createElement('button');
+        pclr.type='button'; pclr.className='adm-del'; pclr.textContent='مسح الصورة';
+        pclr.onclick=(function(target,prev){ return function(ev){
+          if(ev){ ev.preventDefault(); ev.stopPropagation(); }
+          var img=target?target.querySelector('.ph img'):null;
+          if(img) img.setAttribute('src', PH);
+          if(prev) prev.setAttribute('src', PH);
+        }; })(mo2,ppv);
+        ptb.appendChild(plab); ptb.appendChild(pclr); ptb.appendChild(ppv);
+        box.appendChild(ptb);
         return;
       }
 
@@ -800,24 +850,10 @@
 
       if(f.role==='price'){
         var li=f.li;
-        var mo=li.closest?li.closest('.model'):null;
-        var tb=document.createElement('div'); tb.className='adm-tb';
-
-        var lab=document.createElement('label');
-        lab.textContent='تغيير الصورة';
-        var file=document.createElement('input');
-        file.type='file'; file.accept='image/*';
-        file.onchange=(function(target){ return function(){
-          var fl=this.files&&this.files[0]; if(!fl) return;
-          var r=new FileReader();
-          r.onload=function(){ var img=target?target.querySelector('.ph img'):null; if(img) img.src=r.result; };
-          r.readAsDataURL(fl);
-        }; })(mo);
-        lab.appendChild(file);
-
         var del=document.createElement('button');
-        del.className='adm-del'; del.textContent='حذف';
-        del.onclick=(function(target){ return function(){
+        del.type='button'; del.className='adm-xdel'; del.textContent='\u00d7'; del.title='حذف المقاس';
+        del.onclick=(function(target){ return function(ev){
+          if(ev){ ev.preventDefault(); ev.stopPropagation(); }
           var nm=target.querySelector('.name'); var label=nm?nm.textContent:'';
           if(window.confirm && !window.confirm('تحذف "'+label+'"؟')) return;
           var model=target.closest?target.closest('.model'):null;
@@ -826,8 +862,7 @@
           if(model && sib.length<=1 && model.parentNode) model.parentNode.removeChild(model);
           buildPanel();
         }; })(li);
-
-        tb.appendChild(lab); tb.appendChild(del); box.appendChild(tb);
+        row.appendChild(del);
       }
     });
     okEl.textContent='';
@@ -1061,25 +1096,24 @@
     else { err.textContent='اسم المستخدم أو الباسورد غلط'; }
   };
 
-  document.getElementById('admSave').onclick=function(){
-    saveFromInputs();
-    okEl.textContent='اتحفظ على الجهاز ده. عشان يثبت في الملف، اضغط "تنزيل الملف المحدّث" وارفع النسخة الجديدة.';
-  };
-
-  document.getElementById('admDownload').onclick=function(){
+  function downloadFile(){
     saveFromInputs();
     var clone=document.documentElement.cloneNode(true);
     var o=clone.querySelector('#adminOverlay'); if(o) o.setAttribute('hidden','');
-    // تنظيف: شيل أي عناصر اتزرعت وقت التشغيل عشان الملف مايتلوثش
     clone.querySelectorAll('div.lead-ov').forEach(function(x){ x.remove(); });
     clone.querySelectorAll('script[src]').forEach(function(x){ x.remove(); });
     var blob=new Blob(['<!DOCTYPE html>'+clone.outerHTML],{type:'text/html;charset=utf-8'});
     var a=document.createElement('a');
     a.href=URL.createObjectURL(blob);
-    a.download='marwan-technology.html';
+    a.download='index.html';
     document.body.appendChild(a); a.click(); a.remove();
-    okEl.textContent='اتنزّل ملف جديد بالتعديلات. ارفعه بدل القديم.';
+    okEl.textContent='اتنزّل ملف index.html بالتعديلات. ارفعه على GitHub بدل القديم.';
+  }
+  document.getElementById('admSave').onclick=function(){
+    saveFromInputs();
+    okEl.textContent='اتحفظ على الجهاز ده. عشان يثبت في الموقع، اضغط "تنزيل الملف المحدّث" وارفع النسخة.';
   };
+  document.getElementById('admDownload').onclick=function(){ downloadFile(); };
 
   document.getElementById('admLogout').onclick=function(){
     try{ localStorage.removeItem('mt_admin_ok'); }catch(e){}
