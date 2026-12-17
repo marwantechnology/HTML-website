@@ -757,11 +757,12 @@ window.mtTopRow=function(tabsEl){
 
     <div id="admLogin">
       <h3>دخول الإدارة</h3>
-      <input id="admUser" class="adm-in" placeholder="اسم المستخدم" autocomplete="off">
-      <input id="admPass" class="adm-in" type="password" placeholder="الباسورد" autocomplete="off">
-      <label style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:#c3d1e4;font-weight:700;margin:2px 0 10px;cursor:pointer"><input type="checkbox" id="admRem" style="width:16px;height:16px;accent-color:#f6bd4b;margin:0"> تذكرني على الجهاز ده</label>
-      <button id="admGo" class="adm-btn">دخول</button>
+      <form id="admForm" autocomplete="on">
+      <input id="admUser" name="username" class="adm-in" placeholder="اسم المستخدم" autocomplete="username">
+      <input id="admPass" name="password" class="adm-in" type="password" placeholder="الباسورد" autocomplete="current-password">
+      <button id="admGo" class="adm-btn" type="submit">دخول</button>
       <p id="admErr" class="adm-err"></p>
+      </form>
     </div>
 
     <div id="admPanel" hidden="">
@@ -875,6 +876,7 @@ window.mtTopRow=function(tabsEl){
         lis.forEach(function(li,pi){
           f.push({g:g, l:'مساحة '+(mi+1)+'.'+(pi+1), el:li.querySelector('.name'), li:li, role:'name'});
           f.push({g:g, l:'سعر '+(mi+1)+'.'+(pi+1), el:li.querySelector('.price'), li:li, role:'price'});
+          f.push({g:g, l:'خصم '+(mi+1)+'.'+(pi+1)+' (جنيه أو %)', el:li, attr:'data-disc'});
         });
         f.push({g:g, addCap:true, model:mo});
       });
@@ -1217,7 +1219,7 @@ window.mtTopRow=function(tabsEl){
   function openAdmin(){
     ov.hidden=false; err.textContent='';
     ROLE='full';
-    try{ localStorage.removeItem('mt_admin_ok'); localStorage.removeItem('mt_remember'); }catch(e){}
+    try{ localStorage.removeItem('mt_admin_ok'); localStorage.removeItem('mt_remember'); localStorage.removeItem('mt_login'); }catch(e){}
     loginBox.hidden=false; panel.hidden=true;
     document.getElementById('admUser').value='';
     document.getElementById('admPass').value='';
@@ -1295,7 +1297,7 @@ window.mtTopRow=function(tabsEl){
     setTimeout(function(){ try{ if(window.mtLoadOrders&&document.getElementById('admOrders')) window.mtLoadOrders(); }catch(e){} },500);
   }
 
-  document.getElementById('admGo').onclick=function(){
+  function doAdminLogin(){
     var u=document.getElementById('admUser').value.trim();
     var p=document.getElementById('admPass').value;
     var okPass = false;
@@ -1311,12 +1313,32 @@ window.mtTopRow=function(tabsEl){
     else if(h && u2h.length>=64 && h===u2h){ okPass=true; ROLE='limited'; }
     if(okPass){
       try{ localStorage.removeItem('mt_admin_ok'); }catch(e){}
-      try{ var remEl=document.getElementById('admRem'); if(remEl&&remEl.checked){ localStorage.setItem('mt_remember',ROLE); } else { localStorage.removeItem('mt_remember'); } }catch(e){}
+      try{ localStorage.setItem('mt_remember',ROLE); }catch(e){}
+      try{ localStorage.setItem('mt_login',JSON.stringify({u:u,p:p})); }catch(e){}
       loginBox.hidden=true; panel.hidden=false; syncRoleUI(); buildListSafe();
       try{ mtFillSaved(); }catch(e){}
     }
     else { err.textContent='اسم المستخدم أو الباسورد غلط'; }
-  };
+  }
+
+  var _admForm=document.getElementById('admForm');
+  if(_admForm){
+    _admForm.addEventListener('submit',function(ev){ ev.preventDefault(); doAdminLogin(); });
+  } else {
+    document.getElementById('admGo').onclick=function(ev){ if(ev&&ev.preventDefault) ev.preventDefault(); doAdminLogin(); };
+  }
+
+  try{
+    var lj=localStorage.getItem('mt_login');
+    if(lj){
+      var ljo=JSON.parse(lj);
+      if(ljo && ljo.p!==undefined){
+        document.getElementById('admUser').value=ljo.u||'';
+        document.getElementById('admPass').value=ljo.p;
+        setTimeout(function(){ try{ var f=document.getElementById('admForm'); if(f&&f.requestSubmit){ f.requestSubmit(); } else { document.getElementById('admGo').click(); } }catch(e){} },60);
+      }
+    }
+  }catch(e){}
 
   try{
     var rem2=localStorage.getItem('mt_remember');
@@ -1383,7 +1405,7 @@ window.mtTopRow=function(tabsEl){
   })();
 
   document.getElementById('admLogout').onclick=function(){
-    try{ localStorage.removeItem('mt_admin_ok'); localStorage.removeItem('mt_remember'); }catch(e){}
+    try{ localStorage.removeItem('mt_admin_ok'); localStorage.removeItem('mt_remember'); localStorage.removeItem('mt_login'); }catch(e){}
     loginBox.hidden=false; panel.hidden=true;
     document.getElementById('admUser').value='';
     document.getElementById('admPass').value='';
@@ -1842,9 +1864,6 @@ window.mtTopRow=function(tabsEl){
         if(dv){
           li.setAttribute('data-disc', dv.replace(/[^\d.]/g,''));
           li.setAttribute('data-discpct', dv.indexOf('%')>-1?'1':'0');
-        } else {
-          li.removeAttribute('data-disc');
-          li.removeAttribute('data-discpct');
         }
       }
     });
@@ -1875,8 +1894,8 @@ window.mtTopRow=function(tabsEl){
       var off=0;
       var dp=li.getAttribute('data-disc');
       if(dp!==null && dp!==''){
-        var v=parseFloat(dp)||0;
-        off = li.getAttribute('data-discpct')==='1' ? b*v/100 : v;
+        var v=parseFloat(String(dp).replace(/[^0-9.]/g,''))||0;
+        off = ((li.getAttribute('data-discpct')==='1') || String(dp).indexOf('%')>-1) ? b*v/100 : v;
       } else if(d && d.value>0){
         off = d.percent ? b*d.value/100 : d.value;
       }
@@ -1909,6 +1928,9 @@ window.mtTopRow=function(tabsEl){
       try{ document.dispatchEvent(new CustomEvent('mt-discount')); }catch(e){}
     }catch(e){}
   };
+
+  try{ paintDiscount(); }catch(e0){}
+  setTimeout(function(){ try{ paintDiscount(); }catch(e0){} }, 600);
 
   var s=document.createElement('script');
   s.src='https://docs.google.com/spreadsheets/d/'+ID+'/gviz/tq?tqx=responseHandler:__mtSheetData&_='+Date.now();
