@@ -680,6 +680,16 @@ window.mtRpc=function(fn,body){ var c=window.mtCode(); if(!c) return null; body.
 document.addEventListener('click',function(e){
   var t=e.target;
   if(t&&t.id==='admOrdGo'){ window.mtLoadOrders(); return; }
+  var tb=t;
+  while(tb&&tb!==document&&!(tb.className&&(' '+tb.className+' ').indexOf(' adm-topb ')>-1)){ tb=tb.parentNode; }
+  if(tb&&tb!==document&&tb.className&&(' '+tb.className+' ').indexOf(' adm-topb ')>-1){
+    var tt=parseInt(tb.getAttribute('data-t'),10)||0;
+    window.__mtTop=tt;
+    if(window.mtPaintTop) window.mtPaintTop();
+    if(window.mtApplyView) window.mtApplyView();
+    if(tt===1) setTimeout(function(){ window.mtLoadOrders(); },50);
+    return;
+  }
   var mo=t;
   while(mo&&mo!==document&&!(mo.className&&(' '+mo.className+' ').indexOf(' adm-more ')>-1)){ mo=mo.parentNode; }
   if(mo&&mo!==document&&mo.className&&(' '+mo.className+' ').indexOf(' adm-more ')>-1){
@@ -735,16 +745,6 @@ window.mtTopRow=function(tabsEl){
     row.style.cssText='display:flex;gap:6px;margin:0 0 7px';
     row.innerHTML='<button type="button" class="adm-topb" data-t="0">\u0627\u0644\u062a\u0639\u062f\u064a\u0644\u0627\u062a</button><button type="button" class="adm-topb" data-t="1">\u0627\u0644\u0637\u0644\u0628\u0627\u062a</button>';
     tabsEl.parentNode.insertBefore(row,tabsEl);
-    row.addEventListener('click',function(e){
-      var b=e.target;
-      while(b&&b!==row&&!(b.className&&(' '+b.className+' ').indexOf(' adm-topb ')>-1)){ b=b.parentNode; }
-      if(!b||b===row) return;
-      var t=parseInt(b.getAttribute('data-t'),10)||0;
-      window.__mtTop=t;
-      window.mtPaintTop();
-      if(window.mtApplyView) window.mtApplyView();
-      if(t===1) setTimeout(function(){ window.mtLoadOrders(); },50);
-    });
   }
   window.mtPaintTop();
 };
@@ -755,7 +755,7 @@ window.mtTopRow=function(tabsEl){
   <div class="adm-box">
     <button id="admX" class="adm-x" aria-label="إغلاق">×</button>
 
-    <div id="admLogin" hidden="">
+    <div id="admLogin">
       <h3>دخول الإدارة</h3>
       <input id="admUser" class="adm-in" placeholder="اسم المستخدم" autocomplete="off">
       <input id="admPass" class="adm-in" type="password" placeholder="الباسورد" autocomplete="off">
@@ -764,7 +764,7 @@ window.mtTopRow=function(tabsEl){
       <p id="admErr" class="adm-err"></p>
     </div>
 
-    <div id="admPanel">
+    <div id="admPanel" hidden="">
       <h3>تعديل الصفحة</h3>
       <p class="adm-hint">اكتب في البحث تحت على طول، أو اضغط القسم تفتحه.</p>
       <input id="admFilter" class="adm-search" type="search" placeholder="ابحث عن أي خانة… (مثال: سعر)" autocomplete="off">
@@ -1331,6 +1331,8 @@ window.mtTopRow=function(tabsEl){
     clone.querySelectorAll('.cart-fab,.cart-modal').forEach(function(x){ x.remove(); });
     clone.querySelectorAll('script[src]').forEach(function(x){ x.remove(); });
     var tk=clone.querySelector('#admToken'); if(tk){ tk.removeAttribute('value'); }
+    var lg=clone.querySelector('#admLogin'); if(lg){ lg.removeAttribute('hidden'); }
+    var pn=clone.querySelector('#admPanel'); if(pn){ pn.setAttribute('hidden',''); }
     var oBox=clone.querySelector('#admOrders'); if(oBox){ oBox.innerHTML=''; }
     var oIn=clone.querySelector('#admCode'); if(oIn){ oIn.removeAttribute('value'); }
     return '<!DOCTYPE html>'+clone.outerHTML;
