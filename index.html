@@ -590,7 +590,7 @@
       <p class="adm-hint">اكتب في البحث تحت على طول، أو اضغط القسم تفتحه.</p>
       <input id="admFilter" class="adm-search" type="search" placeholder="ابحث عن أي خانة… (مثال: سعر)" autocomplete="off">
       <div class="adm-push">
-        <input id="admToken" class="adm-in" type="password" placeholder="توكن الحفظ (مرة واحدة)" autocomplete="off">
+        <input id="admToken" class="adm-in" type="password" placeholder="توكن جيت هوب (مرة واحدة)" autocomplete="off">
         <button id="admPush" class="adm-btn" type="button">حفظ على الموقع</button>
       </div>
       <div id="admTabs" class="adm-tabs" style="display: flex;"><button type="button" class="adm-tab on"><i>ر</i><b>الرئيسية</b></button><button type="button" class="adm-tab"><i>د</i><b>الدايرة</b></button><button type="button" class="adm-tab"><i>1</i><b>كينجستون</b></button><button type="button" class="adm-tab"><i>2</i><b>هايكسيمي</b></button><button type="button" class="adm-tab"><i>3</i><b>ليكسار</b></button><button type="button" class="adm-tab"><i>4</i><b>كيوكسيا</b></button><button type="button" class="adm-tab"><i>5</i><b>XTREME</b></button><button type="button" class="adm-tab"><i>6</i><b>سان ديسك</b></button><button type="button" class="adm-tab"><i>ش</i><b>الشيت</b></button><button type="button" class="adm-tab"><i>ف</i><b>الفروع</b></button><button type="button" class="adm-tab"><i>ل</i><b>اللينكات</b></button></div>
@@ -1156,13 +1156,22 @@
       try{ localStorage.setItem('mt_push_token',tok); }catch(e){}
       okEl.textContent='بيتحفظ على الموقع…';
       var html=buildHtml();
-      fetch('/api/save',{method:'POST',headers:{'content-type':'text/html;charset=utf-8','x-save-token':tok},body:html})
-        .then(function(r){ return r.text().then(function(t){ return {ok:r.ok,t:t,st:r.status}; }); })
-        .then(function(r){
-          if(r.ok){ okEl.textContent='اتحفظ على الموقع. افتح الصفحة من جديد وشوف.'; }
-          else if(r.st===401){ okEl.textContent='التوكن غلط'; }
-          else { okEl.textContent='مش اتحفظ: '+r.t; }
-        })
+      var API='https://api.github.com/repos/marwantechnology/HTML-website';
+      var H={'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json','Content-Type':'application/json'};
+      var refSha, treeSha;
+      function gj(u,o){
+        return fetch(u,o).then(function(r){
+          if(!r.ok){ return r.text().then(function(t){ throw new Error(r.status+': '+t.slice(0,140)); }); }
+          return r.json();
+        });
+      }
+      gj(API+'/git/ref/heads/main',{headers:H})
+        .then(function(ref){ refSha=ref.object.sha; return gj(API+'/git/commits/'+refSha,{headers:H}); })
+        .then(function(c){ treeSha=c.tree.sha; return gj(API+'/git/blobs',{method:'POST',headers:H,body:JSON.stringify({content:btoa(unescape(encodeURIComponent(html))),encoding:'base64'})}); })
+        .then(function(b){ return gj(API+'/git/trees',{method:'POST',headers:H,body:JSON.stringify({base_tree:treeSha,tree:[{path:'index.html',mode:'100644',type:'blob',sha:b.sha}]})}); })
+        .then(function(t){ return gj(API+'/git/commits',{method:'POST',headers:H,body:JSON.stringify({message:'update from admin panel',tree:t.sha,parents:[refSha]})}); })
+        .then(function(cm){ return gj(API+'/git/refs/heads/main',{method:'PATCH',headers:H,body:JSON.stringify({sha:cm.sha})}); })
+        .then(function(){ okEl.textContent='اترفع على جيت هوب. الموقع هيتحدث في دقيقة تقريبًا.'; })
         .catch(function(e){ okEl.textContent='مش اتحفظ: '+e.message; });
     };
   })();
