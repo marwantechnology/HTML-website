@@ -902,6 +902,7 @@ window.mtTopRow=function(tabsEl){
 
   function getVal(f){
     if(f.addBtn) return '';
+    if(f.role==='price' && f.li){ var bb=f.li.getAttribute('data-base'); if(bb!==null && bb!=='') return bb; }
     if(f.toggle){ return (f.el && f.el.classList.contains(f.toggle)) ? 'لا' : 'نعم'; }
     if(f.sel){ var e=one(f.sel); return e ? (e.getAttribute(f.attr||'href')||'') : ''; }
     if(f.el && f.attr) return f.el.getAttribute(f.attr)||'';
@@ -911,6 +912,14 @@ window.mtTopRow=function(tabsEl){
 
   function setVal(f,v){
     if(f.addBtn) return;
+    if(f.role==='price' && f.li){
+      var raw=String(v==null?'':v).trim();
+      var num=raw.replace(/[^\d.]/g,'');
+      if(num && !isNaN(parseFloat(num))){ f.li.setAttribute('data-base', String(parseFloat(num))); }
+      else { f.li.removeAttribute('data-base'); }
+      if(f.el) f.el.textContent=raw;
+      return;
+    }
     if(f.toggle){
       if(!f.el) return;
       if(v==='لا'){ f.el.classList.add(f.toggle); } else { f.el.classList.remove(f.toggle); }
@@ -1889,7 +1898,12 @@ window.mtTopRow=function(tabsEl){
     Array.prototype.forEach.call(document.querySelectorAll('ul.items li'),function(li){
       var p=li.querySelector('.price'); if(!p) return;
       var base=li.getAttribute('data-base');
-      if(base===null) return;
+      if(base===null || base===''){
+        var tx=String(p.textContent||'').replace(/[^\d.]/g,'');
+        if(!tx) return;
+        base=String(parseFloat(tx));
+        li.setAttribute('data-base', base);
+      }
       var b=parseFloat(base); if(isNaN(b)) return;
 
       var off=0;
