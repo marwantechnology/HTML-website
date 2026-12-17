@@ -691,6 +691,7 @@
           f.push({g:g, l:'مساحة '+(mi+1)+'.'+(pi+1), el:li.querySelector('.name'), li:li, role:'name'});
           f.push({g:g, l:'سعر '+(mi+1)+'.'+(pi+1), el:li.querySelector('.price'), li:li, role:'price'});
         });
+        f.push({g:g, addCap:true, model:mo});
       });
       f.push({g:g, addBtn:true, card:card});
     });
@@ -781,6 +782,22 @@
         add.textContent='+ إضافة منتج';
         add.onclick=(function(card){ return function(){ addProduct(card); }; })(f.card);
         box.appendChild(add);
+        return;
+      }
+      if(f.addCap){
+        var mo3=f.model;
+        var addc=document.createElement('button');
+        addc.className='adm-add'; addc.type='button'; addc.textContent='+ إضافة مساحة للموديل ده';
+        addc.onclick=(function(target){ return function(ev){
+          if(ev){ ev.preventDefault(); ev.stopPropagation(); }
+          saveFromInputs();
+          var ul=target.querySelector('ul.items'); if(!ul) return;
+          var li2=document.createElement('li');
+          li2.innerHTML='<span class="name">مساحة جديدة</span><span class="price">اسأل</span><button class="add" type="button" aria-label="أضف للسلة">+</button>';
+          ul.appendChild(li2);
+          buildPanel();
+        }; })(mo3);
+        box.appendChild(addc);
         return;
       }
       if(f.photo){
@@ -962,6 +979,7 @@
   }
 
   function addProduct(card){
+    saveFromInputs();
     var box=document.createElement('div'); box.className='model';
     box.innerHTML='<h4 class="model-name">موديل جديد</h4><div class="ph"><img src="'+PH+'" alt=""></div><ul class="items"><li data-full="موديل جديد - 64 جيجا"><span class="name">64 جيجا</span><span class="price">اسأل</span><button class="add" type="button" aria-label="أضف للسلة">+</button></li></ul>';
     var all=card.querySelectorAll('.model');
