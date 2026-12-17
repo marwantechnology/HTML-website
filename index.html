@@ -572,6 +572,101 @@
 
 <div id="sheetCfg" data-id="1KZx7NOdJ1ZhG1Jk2BAIPGmT4wsjaPrVEPoqnex_efHU" hidden=""></div>
 <div id="hookCfg" data-url="https://script.google.com/macros/s/AKfycbwdOr4ZqY5cqoI_osIPfrBh8vS0sco6tpwtKWO3OIVXoBpvmDgPeVJ26yBNpB3jmtFqwQ/exec" hidden=""></div>
+<script>
+window.MT_SUPA={url:'https://xqthlyjyclapnhecrgmr.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhxdGhseWp5Y2xhcG5oZWNyZ21yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MDQ0NzksImV4cCI6MjExMzA4MDQ3OX0.9cn4xbCLDadfrf9ySdGNTPs4AHNB9T29pI4eFFnjLEk'};
+window.mtPost=function(path,body,prefer){
+  var U=window.MT_SUPA.url, K=window.MT_SUPA.key;
+  function go(withAuth){
+    var h={'apikey':K,'Content-Type':'application/json'};
+    if(prefer) h['Prefer']=prefer;
+    if(withAuth) h['Authorization']='Bearer '+K;
+    return fetch(U+path,{method:'POST',headers:h,body:JSON.stringify(body)});
+  }
+  return go(true).then(function(r){
+    if(r && r.status===401) return go(false);
+    return r;
+  }).catch(function(){ return null; });
+};
+window.__mtSupaOrder=function(o){
+  o=o||{};
+  var t=o.total; t=(t===null||t===undefined||t==='')?null:(Number(String(t).replace(/[^0-9.]/g,''))||null);
+  var body=[{name:String(o.name||'').slice(0,120),phone:String(o.phone||'').slice(0,40),items:String(o.items||'').slice(0,2000),total:t,note:String(o.note||'').slice(0,500)}];
+  return window.mtPost('/rest/v1/orders',body).then(function(r){ return r?r.status:0; }).catch(function(){ return 0; });
+};
+window.mtOrdersGroup=function(){
+  var d=document.createElement('details');
+  d.className='adm-grp'; d.open=true; d.id='admOrdersGrp';
+  d.innerHTML='<summary>\u0627\u0644\u0637\u0644\u0628\u0627\u062a</summary><div class="adm-body">'
+   +'<div class="adm-r"><span>\u0643\u0644\u0645\u0629 \u0633\u0631 \u0627\u0644\u0637\u0644\u0628\u0627\u062a</span><input class="adm-i" id="admCode" type="password" inputmode="numeric" placeholder="\u0627\u0644\u0643\u0648\u062f" autocomplete="off"></div>'
+   +'<button type="button" id="admOrdGo" style="width:100%;margin:8px 0;padding:10px;border-radius:9px;border:1px solid rgba(246,189,75,.45);background:rgba(246,189,75,.14);color:#f6bd4b;font-family:inherit;font-weight:900;font-size:12.5px;cursor:pointer">\u062a\u062d\u062f\u064a\u062b \u0627\u0644\u0637\u0644\u0628\u0627\u062a</button>'
+   +'<div id="admOrders"></div></div>';
+  try{ var c=localStorage.getItem('mt_ord_code'); if(c){ var i=d.querySelector('#admCode'); if(i) i.value=c; } }catch(e){}
+  return d;
+};
+window.mtRenderOrders=function(rows){
+  var box=document.getElementById('admOrders'); if(!box) return;
+  if(!rows||!rows.length){ box.innerHTML='<div style="padding:16px;text-align:center;color:#8fa1bb;font-size:12.5px;font-weight:700">\u0645\u0641\u064a\u0634 \u0637\u0644\u0628\u0627\u062a \u0644\u0633\u0647</div>'; return; }
+  function egp(n){ if(n===null||n===undefined||n==='') return ''; var v=Number(n); if(isNaN(v)) return String(n); return v.toLocaleString('en-US')+'\u00a0\u062c\u0646\u064a\u0647'; }
+  function when(ts){ try{ return new Date(ts).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }catch(e){ return String(ts||''); } }
+  function wa(p){ var dd=String(p||'').replace(/[^0-9]/g,''); if(dd.indexOf('0')===0) dd='20'+dd.slice(1); return 'https://wa.me/'+dd; }
+  function esc(s){ return String(s===null||s===undefined?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  var h='<div style="font-size:11px;color:#8fa1bb;font-weight:800;margin:2px 0 7px">\u0622\u062e\u0631 '+rows.length+' \u0637\u0644\u0628</div>';
+  h+=rows.map(function(r){
+    var isNew=((r.status||'new')==='new');
+    return '<div style="background:rgba(255,255,255,.05);border:1px solid '+(isNew?'rgba(246,189,75,.45)':'rgba(255,255,255,.1)')+';border-radius:10px;padding:9px;margin-bottom:7px">'
+      +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:13px;font-weight:900;color:#f0f5fc">'+esc(r.name)+'</span><span style="font-size:12px;font-weight:900;color:#f6bd4b;white-space:nowrap">'+(egp(r.total)||'\u2014')+'</span></div>'
+      +'<div style="font-size:11.5px;color:#c3d1e4;font-weight:700;line-height:1.7;margin:5px 0">'+esc(r.items)+'</div>'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid rgba(255,255,255,.08);padding-top:6px">'
+      +'<a href="'+wa(r.phone)+'" target="_blank" rel="noopener" style="color:#9df5bd;font-size:11.5px;font-weight:800;text-decoration:none">\u0648\u0627\u062a\u0633\u0627\u0628 '+esc(r.phone)+'</a>'
+      +'<span style="color:#7e8ea6;font-size:10px;font-weight:700">'+esc(when(r.created_at))+'</span></div></div>';
+  }).join('');
+  box.innerHTML=h;
+};
+window.mtLoadOrders=function(){
+  var box=document.getElementById('admOrders'); if(!box) return;
+  var inp=document.getElementById('admCode');
+  var code=(inp&&inp.value?inp.value.trim():'');
+  if(!code){ try{ code=localStorage.getItem('mt_ord_code')||''; }catch(e){} }
+  if(!code){ box.innerHTML='<div style="padding:12px;text-align:center;color:#8fa1bb;font-size:12px;font-weight:700">\u0627\u0643\u062a\u0628 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0648\u0627\u0636\u063a\u0637 \u062a\u062d\u062f\u064a\u062b</div>'; return; }
+  box.innerHTML='<div style="padding:12px;text-align:center;color:#8fa1bb;font-size:12px;font-weight:700">\u0628\u064a\u062d\u0645\u0651\u0644\u2026</div>';
+  window.mtPost('/rest/v1/rpc/admin_orders',{p:code})
+    .then(function(r){ if(!r){ throw new Error('net'); } if(!r.ok){ return r.text().then(function(t){ throw new Error(t||('HTTP '+r.status)); }); } return r.json(); })
+    .then(function(rows){ try{ localStorage.setItem('mt_ord_code',code); }catch(e){} window.mtRenderOrders(Array.isArray(rows)?rows:[]); })
+    .catch(function(e){ box.innerHTML='<div style="padding:12px;text-align:center;color:#ff9d9d;font-size:12px;font-weight:800">\u0627\u0644\u0643\u0644\u0645\u0629 \u063a\u0644\u0637 \u0623\u0648 \u0645\u0634 \u0639\u0627\u0631\u0641 \u064a\u0648\u0635\u0644</div>'; });
+};
+document.addEventListener('click',function(e){ var t=e.target; if(t&&t.id==='admOrdGo'){ window.mtLoadOrders(); } },true);
+window.__mtTop=0;
+window.mtPaintTop=function(){
+  var bs=document.querySelectorAll('#admTopRow .adm-topb');
+  for(var i=0;i<bs.length;i++){
+    var on=(parseInt(bs[i].getAttribute('data-t'),10)===window.__mtTop);
+    bs[i].style.cssText='flex:1;padding:9px 6px;border-radius:9px;font-family:inherit;font-weight:900;font-size:12px;cursor:pointer;border:1px solid '+(on?'rgba(246,189,75,.6)':'rgba(255,255,255,.14)')+';background:'+(on?'rgba(246,189,75,.18)':'rgba(255,255,255,.05)')+';color:'+(on?'#f6bd4b':'#c3d1e4');
+  }
+};
+window.mtTopRow=function(tabsEl){
+  if(!tabsEl||!tabsEl.parentNode) return;
+  var row=document.getElementById('admTopRow');
+  if(!row){
+    row=document.createElement('div');
+    row.id='admTopRow';
+    row.style.cssText='display:flex;gap:6px;margin:0 0 7px';
+    row.innerHTML='<button type="button" class="adm-topb" data-t="0">\u0627\u0644\u062a\u0639\u062f\u064a\u0644\u0627\u062a</button><button type="button" class="adm-topb" data-t="1">\u0627\u0644\u0637\u0644\u0628\u0627\u062a</button>';
+    tabsEl.parentNode.insertBefore(row,tabsEl);
+    row.addEventListener('click',function(e){
+      var b=e.target;
+      while(b&&b!==row&&!(b.className&&(' '+b.className+' ').indexOf(' adm-topb ')>-1)){ b=b.parentNode; }
+      if(!b||b===row) return;
+      var t=parseInt(b.getAttribute('data-t'),10)||0;
+      window.__mtTop=t;
+      window.mtPaintTop();
+      if(window.mtApplyView) window.mtApplyView();
+      if(t===1) setTimeout(function(){ window.mtLoadOrders(); },50);
+    });
+  }
+  window.mtPaintTop();
+};
+</script>
+
 <div id="admUser2" data-u="" data-h="ac756bc2d5ba632fda57ef79df0739ea8ba48671c3571e3456a98906e4249011" hidden=""></div>
 <div id="adminOverlay" class="adm-ov" hidden="">
   <div class="adm-box">
@@ -890,8 +985,16 @@
       }
     });
     okEl.textContent='';
+    try{
+      var oWrap=document.getElementById('admList');
+      if(oWrap && window.mtOrdersGroup && !oWrap.querySelector('#admOrdersGrp')){
+        oWrap.appendChild(window.mtOrdersGroup());
+      }
+    }catch(eo){}
     buildTabs(tabsEl, gnames);
     if(curTab>gnames.length-1) curTab=0;
+    try{ window.mtTopRow(tabsEl); }catch(eo2){}
+    try{ window.mtApplyView=applyView; }catch(eo3){}
     applyView();
   }
 
@@ -906,6 +1009,7 @@
     if(box) box.hidden = (ROLE==='limited');
   }
   function iconFor(g){
+    if(g.indexOf('\u0627\u0644\u062a\u0639\u062f\u064a\u0644\u0627\u062a')>-1) return '\u062a';
     if(g.indexOf('قسم')===0){
       var m=g.match(/[\u0660-\u06690-9]+/);
       var n=m?m[0].trim():'';
@@ -923,6 +1027,7 @@
     return g.charAt(0);
   }
   function capFor(g){
+    if(g.indexOf('\u0627\u0644\u062a\u0639\u062f\u064a\u0644\u0627\u062a')>-1) return '\u0627\u0644\u062a\u0639\u062f\u064a\u0644\u0627\u062a';
     if(g.indexOf('الرئيسية')>-1) return 'الرئيسية';
     if(g.indexOf('رمضان')>-1) return 'الدايرة';
     if(g.indexOf('الشيت')>-1) return 'الشيت';
@@ -964,7 +1069,7 @@
       if((wrap.children[i].className||'').indexOf('adm-grp')>-1) gs.push(wrap.children[i]);
     }
     var searching=!!q;
-    if(tabs) tabs.style.display=searching?'none':'flex';
+    if(tabs) tabs.style.display=(searching||window.__mtTop===1)?'none':'flex';
     if(searching){ wrap.className=''; } else { wrap.className='tabs'; }
     for(var i2=0;i2<gs.length;i2++){
       var g=gs[i2];
@@ -975,7 +1080,8 @@
         g.style.display=(txt.indexOf(q)>-1)?'':'none';
         g.open=true;
       } else {
-        g.style.display=(i2===curTab)?'':'none';
+        var _sm=g.querySelector('summary'), _isO=_sm?(_sm.textContent.indexOf('\u0627\u0644\u0637\u0644\u0628\u0627\u062a')>-1):false;
+        g.style.display=(window.__mtTop===1)?(_isO?'':'none'):(i2===curTab?'':'none');
       }
     }
     if(tabs){
@@ -1128,6 +1234,8 @@
     clone.querySelectorAll('div.lead-ov').forEach(function(x){ x.remove(); });
     clone.querySelectorAll('script[src]').forEach(function(x){ x.remove(); });
     var tk=clone.querySelector('#admToken'); if(tk){ tk.removeAttribute('value'); }
+    var oBox=clone.querySelector('#admOrders'); if(oBox){ oBox.innerHTML=''; }
+    var oIn=clone.querySelector('#admCode'); if(oIn){ oIn.removeAttribute('value'); }
     return '<!DOCTYPE html>'+clone.outerHTML;
   }
 
@@ -1303,14 +1411,10 @@
     return c||{};
   }
   function sendOrder(nm,ph){
-    var url=hookUrl(); if(!url) return false;
     var cc=calc();
     var its=cart.map(function(it){ return it.name+' x'+it.qty; }).join(' | ');
-    try{
-      fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},
-        body:JSON.stringify({type:'order',name:nm,phone:ph,items:its,total:(cc.has?fmt(cc.finalv)+' جنيه':'')})});
-    }catch(e){ return false; }
-    return true;
+    if(!window.__mtSupaOrder) return Promise.resolve(false);
+    return window.__mtSupaOrder({type:'order',name:nm,phone:ph,items:its,total:(cc.has?cc.finalv:null)});
   }
 
   subEl.onclick=function(){
@@ -1320,15 +1424,19 @@
     if(nm.length<2){ okEl.style.color='#ff9d9d'; okEl.textContent='اكتب اسمك الأول'; nameEl.focus(); return; }
     if(digits.length<9){ okEl.style.color='#ff9d9d'; okEl.textContent='اكتب رقم موبايل صح'; phoneEl.focus(); return; }
     if(!cart.length){ okEl.style.color='#ff9d9d'; okEl.textContent='السلة فاضية'; return; }
-    if(!hookUrl()){ okEl.style.color='#ff9d9d'; okEl.textContent='مفيش اتصال بالشيت'; return; }
     okEl.style.color='#9df5bd';
     okEl.textContent='جاري الإرسال...';
+    subEl.disabled=true;
     try{ localStorage.setItem('mt_lead',JSON.stringify({name:nm,phone:ph})); }catch(e){}
     window.__mtCustomer={name:nm,phone:ph};
-    sendOrder(nm,ph);
-    okEl.textContent='تم إرسال طلبك ✅ هنكلمك على '+ph;
-    cart=[]; save(); render();
-    setTimeout(function(){ modal.hidden=true; okEl.textContent=''; },2200);
+    sendOrder(nm,ph).then(function(st){
+      subEl.disabled=false;
+      if(!st || st>=400){ okEl.style.color='#ff9d9d'; okEl.textContent='الطلب مروحش ('+(st||'شبكة')+')'; return; }
+      okEl.style.color='#9df5bd';
+      okEl.textContent='تم إرسال طلبك ✅ هنكلمك على '+ph;
+      cart=[]; save(); render();
+      setTimeout(function(){ modal.hidden=true; okEl.textContent=''; },2400);
+    });
   };
 
   function fillCust(){
@@ -1477,6 +1585,7 @@
   }
 
   function post(payload){
+    if(payload&&payload.type==='order'&&window.__mtSupaOrder){ window.__mtSupaOrder(payload); return true; }
     var url=hook();
     if(!url) return false;
     try{
